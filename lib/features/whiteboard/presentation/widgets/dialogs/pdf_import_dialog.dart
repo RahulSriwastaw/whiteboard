@@ -156,14 +156,26 @@ class _PdfImportDialogState extends ConsumerState<PdfImportDialog> {
             onPressed: () => Navigator.pop(context),
             child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
           ),
-          SizedBox(width: 16.w),
+          SizedBox(width: 12.w),
+          if (state.filePath != null)
+            OutlinedButton.icon(
+              onPressed: () => _importAllPages(state, notifier),
+              icon: const Icon(Icons.auto_stories, size: 18),
+              label: const Text('Import All Pages'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.blueAccent,
+                side: const BorderSide(color: Colors.blueAccent),
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+              ),
+            ),
+          SizedBox(width: 12.w),
           ElevatedButton(
             onPressed: _selectedPage == null ? null : () => _importPage(state, notifier),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.primaryOrange,
-              padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 12.h),
+              padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
             ),
-            child: const Text('Import Selected Page'),
+            child: const Text('Import Selected'),
           ),
         ],
       ),
@@ -190,6 +202,38 @@ class _PdfImportDialogState extends ConsumerState<PdfImportDialog> {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Failed to render PDF page')),
+        );
+      }
+    }
+  }
+
+  Future<void> _importAllPages(PdfImportState state, PdfImportNotifier notifier) async {
+    // Show loading indicator with progress or just a simple spinner
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(color: AppTheme.primaryOrange),
+            SizedBox(height: 16),
+            Text('Processing all pages...', style: TextStyle(color: Colors.white, decoration: TextDecoration.none, fontSize: 14)),
+          ],
+        ),
+      ),
+    );
+
+    final images = await notifier.renderAllPages();
+    
+    if (mounted) {
+      Navigator.pop(context); // Close loading indicator
+      if (images.isNotEmpty) {
+        ref.read(canvasStateProvider.notifier).addBulkPagesWithImages(images);
+        Navigator.pop(context); // Close PDF dialog
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to render PDF pages')),
         );
       }
     }

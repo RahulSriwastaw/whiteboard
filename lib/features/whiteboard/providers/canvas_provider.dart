@@ -439,6 +439,21 @@ class CanvasStateNotifier extends StateNotifier<CanvasState> {
     state = state.copyWith(pages: pages, isDirty: true);
   }
 
+  void addBulkPagesWithImages(List<Uint8List> images) {
+    final pages = List<PageData>.from(state.pages);
+    for (final bytes in images) {
+      pages.add(PageData(
+        id: 'page_pdf_${DateTime.now().millisecondsSinceEpoch}_${images.indexOf(bytes)}',
+        bgImageBytes: bytes,
+      ));
+    }
+    state = state.copyWith(
+      pages: pages,
+      currentPageIndex: pages.length - images.length, // Go to the first newly added page
+      isDirty: true,
+    );
+  }
+
   void toggleFullscreen() {
     state = state.copyWith(isFullscreen: !state.isFullscreen);
   }

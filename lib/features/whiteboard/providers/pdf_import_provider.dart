@@ -115,6 +115,32 @@ class PdfImportNotifier extends StateNotifier<PdfImportState> {
     }
   }
 
+  Future<List<Uint8List>> renderAllPages() async {
+    if (state.filePath == null) return [];
+    
+    final List<Uint8List> results = [];
+    try {
+      final document = await PdfDocument.openFile(state.filePath!);
+      for (int i = 1; i <= document.pagesCount; i++) {
+        final page = await document.getPage(i);
+        final pageImage = await page.render(
+          width: page.width * 2,
+          height: page.height * 2,
+          format: PdfPageFormat.png,
+          quality: 100,
+        );
+        if (pageImage != null) {
+          results.add(pageImage.bytes);
+        }
+        await page.close();
+      }
+      await document.close();
+    } catch (e) {
+      debugPrint('Error bulk rendering PDF: $e');
+    }
+    return results;
+  }
+
   void reset() {
     state = PdfImportState();
   }
