@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:async';
+import 'dart:typed_data';
 
 // ─── Stroke Data ────────────────────────────────────────────────────────────
 class StrokePoint {
@@ -72,27 +73,30 @@ enum BackgroundColor { white, lightBlue, lightYellow, dark }
 // ─── Page Data ──────────────────────────────────────────────────────────────
 class PageData {
   final String id;
-  final List<Stroke> strokes;
   final PageTemplate template;
   final BackgroundColor bgColor;
+  final Uint8List? bgImageBytes;
 
   PageData({
     required this.id,
     List<Stroke>? strokes,
     this.template = PageTemplate.blank,
     this.bgColor = BackgroundColor.white,
+    this.bgImageBytes,
   }) : strokes = strokes ?? [];
 
   PageData copyWith({
     List<Stroke>? strokes,
     PageTemplate? template,
     BackgroundColor? bgColor,
+    Uint8List? bgImageBytes,
   }) {
     return PageData(
       id: id,
       strokes: strokes ?? this.strokes,
       template: template ?? this.template,
       bgColor: bgColor ?? this.bgColor,
+      bgImageBytes: bgImageBytes ?? this.bgImageBytes,
     );
   }
 
@@ -427,6 +431,12 @@ class CanvasStateNotifier extends StateNotifier<CanvasState> {
 
   void toggleThumbnails() {
     state = state.copyWith(showThumbnails: !state.showThumbnails);
+  }
+
+  void setPageBackgroundImage(Uint8List? imageBytes) {
+    final pages = List<PageData>.from(state.pages);
+    pages[state.currentPageIndex] = pages[state.currentPageIndex].copyWith(bgImageBytes: imageBytes);
+    state = state.copyWith(pages: pages, isDirty: true);
   }
 
   void toggleFullscreen() {

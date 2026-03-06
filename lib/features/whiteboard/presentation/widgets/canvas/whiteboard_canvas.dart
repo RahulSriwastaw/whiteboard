@@ -9,6 +9,7 @@ import '../../../../drawing/domain/models/drawing_tool.dart';
 import 'dart:math' as math;
 import 'package:perfect_freehand/perfect_freehand.dart' as pf;
 import 'dart:convert';
+import 'dart:ui' as ui;
 import '../../../subjects/math/presentation/widgets/shape_3d_painter.dart';
 
 class WhiteboardCanvas extends ConsumerStatefulWidget {
@@ -90,19 +91,25 @@ class _WhiteboardCanvasState extends ConsumerState<WhiteboardCanvas> {
                       height: _canvasHeight,
                       color: canvasState.backgroundColor,
                       child: RepaintBoundary(
-                        child: CustomPaint(
-                          painter: CanvasPainter(
-                            strokes: canvasState.currentPage.strokes,
-                            currentPoints: _currentPoints,
-                            currentTool: drawingState.activeTool,
-                            currentColor: drawingState.currentSettings.color,
-                            currentThickness: drawingState.currentSettings.thickness,
-                            currentOpacity: drawingState.currentSettings.opacity,
-                            currentShapeType: drawingState.currentSettings.shapeType,
-                            currentIsFilled: drawingState.currentSettings.isFilled,
-                            template: canvasState.currentPage.template,
-                          ),
-                          child: const SizedBox(width: _canvasWidth, height: _canvasHeight),
+                        child: FutureBuilder<ui.Image?>(
+                          future: _decodeBgImage(canvasState.currentPage.bgImageBytes),
+                          builder: (context, snapshot) {
+                            return CustomPaint(
+                              painter: CanvasPainter(
+                                strokes: canvasState.currentPage.strokes,
+                                currentPoints: _currentPoints,
+                                currentTool: drawingState.activeTool,
+                                currentColor: drawingState.currentSettings.color,
+                                currentThickness: drawingState.currentSettings.thickness,
+                                currentOpacity: drawingState.currentSettings.opacity,
+                                currentShapeType: drawingState.currentSettings.shapeType,
+                                currentIsFilled: drawingState.currentSettings.isFilled,
+                                template: canvasState.currentPage.template,
+                                bgImage: snapshot.data,
+                              ),
+                              child: const SizedBox(width: _canvasWidth, height: _canvasHeight),
+                            );
+                          },
                         ),
                       ),
                     ),
@@ -143,6 +150,13 @@ class _WhiteboardCanvasState extends ConsumerState<WhiteboardCanvas> {
         ),
       ),
     );
+  }
+
+  Future<ui.Image?> _decodeBgImage(Uint8List? bytes) async {
+    if (bytes == null) return null;
+    final completer = Completer<ui.Image>();
+    ui.decodeImageFromList(bytes, (image) => completer.complete(image));
+    return completer.future;
   }
 
   Widget _selectionAction(IconData icon, String label, VoidCallback onTap) {
@@ -319,6 +333,7 @@ class CanvasPainter extends CustomPainter {
   final StrokeType? currentShapeType;
   final bool currentIsFilled;
   final PageTemplate template;
+  final ui.Image? bgImage;
 
   CanvasPainter({
     required this.strokes,
@@ -330,10 +345,14 @@ class CanvasPainter extends CustomPainter {
     this.currentShapeType,
     this.currentIsFilled = false,
     required this.template,
+    this.bgImage,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (bgImage != null) {
+      canvas.drawImage(bgImage!, Offset.zero, Paint());
+    }
     _drawTemplate(canvas, size);
 
     for (final stroke in strokes) {
@@ -608,6 +627,7 @@ class CanvasPainter extends CustomPainter {
   bool shouldRepaint(covariant CanvasPainter oldDelegate) {
     return strokes != oldDelegate.strokes ||
         currentPoints != oldDelegate.currentPoints ||
-        template != oldDelegate.template;
+        template != oldDelegate.template ||
+        bgImage != oldDelegate.bgImage;
   }
 }

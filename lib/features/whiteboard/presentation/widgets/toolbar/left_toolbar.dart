@@ -9,6 +9,7 @@ import '../../../../subjects/math/presentation/widgets/math_toolbar.dart';
 import '../../../../subjects/chemistry/presentation/widgets/chemistry_toolbar.dart';
 import '../../../../subjects/physics/presentation/widgets/physics_toolbar.dart';
 import '../../../../super_admin/providers/module_config_provider.dart';
+import '../dialogs/pdf_import_dialog.dart';
 
 class LeftToolbar extends ConsumerWidget {
   const LeftToolbar({super.key});
@@ -51,6 +52,15 @@ class LeftToolbar extends ConsumerWidget {
             _ToolButton(tool: ToolType.text, icon: Icons.text_fields, label: 'Text', activeTool: activeTool),
             _ToolButton(tool: ToolType.equation, icon: Icons.functions, label: 'Equation', activeTool: activeTool),
             _ToolButton(tool: ToolType.image, icon: Icons.image_outlined, label: 'Image', activeTool: activeTool),
+            _SubjectButton(
+              label: 'PDF',
+              icon: Icons.picture_as_pdf_outlined,
+              color: Colors.redAccent,
+              onTap: () => showDialog(
+                context: context,
+                builder: (_) => const PdfImportDialog(),
+              ),
+            ),
 
             _divider(),
 
